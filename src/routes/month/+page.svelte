@@ -3,7 +3,7 @@
   import { goto } from '$app/navigation';
   import { page } from '$app/state';
   import { getBasePath } from '$lib/base';
-  import { api, type Transaction, type MonthSummary, type YearSummary, type Account } from '$lib/api/client';
+  import { api, type Transaction, type MonthSummary, type YearSummary, type Account, type AccountBalanceLog } from '$lib/api/client';
   import { formatCents } from '$lib/format';
   import Button from '$lib/components/Button.svelte';
   import Card from '$lib/components/Card.svelte';
@@ -26,6 +26,8 @@
   let selectedCategory = $state<string | null>(null);
   let showYearTable = $state(false);
   let accounts = $state<Account[]>([]);
+  let allTransactions = $state<Transaction[]>([]);
+  let balanceLogsByAccount = $state<Map<string, AccountBalanceLog[]>>(new Map());
   let expandedId = $state<string | null>(null);
   let toastVisible = $state(false);
   let toastMessage = $state('');
@@ -39,6 +41,44 @@
       ? transactions.filter(tx => tx.category === selectedCategory)
       : transactions
   );
+
+  interface ReconciliationItem {
+    account: Account;
+    opening: AccountBalanceLog;
+    closing: AccountBalanceLog;
+    income: number;
+    expenses: number;
+    expectedBalance: number;
+    variance: number;
+    transactionCount: number;
+  }
+
+  let monthlyReconciliation = $derived.by(() => {
+    const monthStart = `${currentYear}-${String(currentMonth).padStart(2, '0')}-01`;
+    const monthEnd = `${currentYear}-${String(currentMonth).padStart(2, '0')}-${String(new Date(currentYear, currentMonth, 0).getDate()).padStart(2, '0')}`;
+
+    return accounts.flatMap((account): ReconciliationItem[] => {
+      const logs = [...(balanceLogsByAccount.get(account.id) ?? [])]
+        .sort((a, b) => a.date.localeCompare(b.date) || a.createdAt.localeCompare(b.createdAt));
+      const opening = logs.filter((log) => log.date < monthStart).at(-1);
+      const closing = logs.filter((log) => log.date >= monthStart && log.date <= monthEnd).at(-1);
+      if (!opening || !closing) return [];
+
+      // Include only account-linked transactions in the exact interval covered by the two snapshots.
+      const intervalTransactions = allTransactions.filter((tx) =>
+        tx.accountId === account.id && tx.date > opening.date && tx.date <= closing.date
+      );
+      const income = intervalTransactions.filter((tx) => tx.type === 'income').reduce((sum, tx) => sum + tx.amount, 0);
+      const expenses = intervalTransactions.filter((tx) => tx.type === 'expense').reduce((sum, tx) => sum + tx.amount, 0);
+      const expectedBalance = opening.balance + income - expenses;
+
+      return [{
+        account, opening, closing, income, expenses, expectedBalance,
+        variance: closing.balance - expectedBalance,
+        transactionCount: intervalTransactions.length,
+      }];
+    });
+  });
 
   // --- Functions ---
   function accountName(accountId: string | undefined): string {
@@ -55,6 +95,10 @@
   function formatDate(dateStr: string): string {
     const d = new Date(dateStr + 'T00:00:00');
     return d.toLocaleDateString('it-IT', { day: '2-digit', month: 'short' });
+  }
+
+  function formatSnapshotDate(dateStr: string): string {
+    return new Date(dateStr + 'T00:00:00').toLocaleDateString('it-IT', { day: '2-digit', month: 'short', year: 'numeric' });
   }
 
   function prevMonth() {
@@ -98,16 +142,23 @@
     loading = true;
     error = '';
     try {
-      const [txs, mSummary, ySummary, accs] = await Promise.all([
+      const [txs, mSummary, ySummary, accs, allTxs] = await Promise.all([
         api.list({ year: currentYear, month: currentMonth }),
         api.monthSummary(currentYear, currentMonth),
         api.yearSummary(currentYear),
         api.listAccounts(),
+        api.list(),
       ]);
+      const balanceEntries = await Promise.all(accs.map(async (account) => ({
+        accountId: account.id,
+        logs: await api.listBalances(account.id).catch(() => []),
+      })));
       transactions = txs;
       monthSummary = mSummary;
       yearSummary = ySummary;
       accounts = accs;
+      allTransactions = allTxs;
+      balanceLogsByAccount = new Map(balanceEntries.map((entry) => [entry.accountId, entry.logs]));
     } catch (err) {
       error = err instanceof Error ? err.message : 'Errore nel caricamento';
     } finally {
@@ -284,6 +335,55 @@
     </Card>
   {/if}
 
+  {#if accounts.length > 0}
+    <section class="reconciliation-panel" aria-labelledby="reconciliation-title">
+      <div class="reconciliation-heading">
+        <div>
+          <p class="reconciliation-kicker">SALDI E MOVIMENTI</p>
+          <h3 id="reconciliation-title">Riconciliazione conti</h3>
+        </div>
+        {#if monthlyReconciliation.length > 0}
+          <span class="reconciliation-count">{monthlyReconciliation.length} {monthlyReconciliation.length === 1 ? 'conto confrontato' : 'conti confrontati'}</span>
+        {/if}
+      </div>
+
+      {#if monthlyReconciliation.length > 0}
+        <div class="reconciliation-list">
+          {#each monthlyReconciliation as item (item.account.id)}
+            <article class="reconciliation-item">
+              <div class="reconciliation-account">
+                <div>
+                  <h4>{item.account.name}</h4>
+                  <span class="reconciliation-period">{formatSnapshotDate(item.opening.date)} → {formatSnapshotDate(item.closing.date)} · {item.transactionCount} {item.transactionCount === 1 ? 'movimento' : 'movimenti'}</span>
+                </div>
+                <span class="reconciliation-status" class:recon-ok={item.variance === 0} class:recon-alert={item.variance !== 0}>
+                  {#if item.variance === 0}
+                    Allineato
+                  {:else if item.variance < 0}
+                    Saldo sotto di {formatCents(Math.abs(item.variance))}
+                  {:else}
+                    Saldo sopra di {formatCents(item.variance)}
+                  {/if}
+                </span>
+              </div>
+
+              <div class="reconciliation-metrics">
+                <div><span>Saldo iniziale</span><strong>{formatCents(item.opening.balance)}</strong></div>
+                <div><span>Entrate collegate</span><strong class="text-income">+{formatCents(item.income)}</strong></div>
+                <div><span>Uscite collegate</span><strong class="text-expense">−{formatCents(item.expenses)}</strong></div>
+                <div><span>Saldo atteso</span><strong>{formatCents(item.expectedBalance)}</strong></div>
+                <div><span>Saldo rilevato</span><strong>{formatCents(item.closing.balance)}</strong></div>
+              </div>
+            </article>
+          {/each}
+        </div>
+        <p class="reconciliation-note">Saldo atteso = saldo iniziale + entrate − uscite. Il confronto include solo transazioni associate al conto tra le due date; lo scarto può indicare movimenti non registrati, trasferimenti o commissioni.</p>
+      {:else}
+        <p class="reconciliation-empty">Per questo mese servono un saldo registrato prima del mese e una rilevazione nel mese. Aggiungi i saldi dalla sezione <a href={getBasePath() + '/app/account'}>Conti</a> per attivare il confronto.</p>
+      {/if}
+    </section>
+  {/if}
+
   <!-- 5. Year summary compact -->
   {#if yearSummary}
     <Card padding="md" class="year-compact">
@@ -336,6 +436,38 @@
 />
 
 <style>
+  .reconciliation-panel {
+    margin: var(--space-lg) 0;
+    padding: clamp(1.25rem, 3vw, 1.75rem);
+    border: 1px solid color-mix(in srgb, var(--color-border) 52%, transparent);
+    border-radius: var(--radius-xl);
+    background: var(--color-surface);
+    box-shadow: var(--shadow-sm);
+  }
+  .reconciliation-heading, .reconciliation-account {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-md);
+  }
+  .reconciliation-heading { margin-bottom: var(--space-md); }
+  .reconciliation-kicker { color: var(--color-text-secondary); font-size: .68rem; font-weight: 700; letter-spacing: .1em; }
+  .reconciliation-heading h3 { margin-top: .2rem; font-size: var(--text-lg); }
+  .reconciliation-count, .reconciliation-period { color: var(--color-text-secondary); font-size: var(--text-xs); }
+  .reconciliation-list { display: grid; gap: var(--space-sm); }
+  .reconciliation-item { padding: var(--space-md); border-radius: var(--radius-lg); background: var(--color-surface-raised); }
+  .reconciliation-account h4 { font-size: var(--text-base); font-weight: 650; }
+  .reconciliation-period { display: block; margin-top: .2rem; }
+  .reconciliation-status { flex: 0 0 auto; padding: .35rem .7rem; border-radius: var(--radius-full); font-size: var(--text-xs); font-weight: 650; }
+  .recon-ok { color: var(--color-positive); background: var(--color-income-bg); }
+  .recon-alert { color: var(--color-negative); background: var(--color-expense-bg); }
+  .reconciliation-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(125px, 1fr)); gap: .75rem; margin-top: var(--space-md); }
+  .reconciliation-metrics > div { display: flex; flex-direction: column; gap: .25rem; min-width: 0; }
+  .reconciliation-metrics span { color: var(--color-text-secondary); font-size: .72rem; }
+  .reconciliation-metrics strong { overflow-wrap: anywhere; font-size: var(--text-sm); font-variant-numeric: tabular-nums; }
+  .reconciliation-note, .reconciliation-empty { margin-top: var(--space-md); color: var(--color-text-secondary); font-size: var(--text-xs); line-height: 1.6; }
+  .reconciliation-empty { margin: 0; padding: var(--space-md); border-radius: var(--radius-md); background: var(--color-surface-raised); }
+
   .month-selector {
     display: flex;
     align-items: center;
@@ -547,6 +679,9 @@
   }
 
   @media (max-width: 640px) {
+    .reconciliation-heading, .reconciliation-account { align-items: flex-start; flex-direction: column; }
+    .reconciliation-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .reconciliation-status { max-width: 100%; }
     .summary-grid {
       grid-template-columns: 1fr;
       gap: var(--space-sm);
