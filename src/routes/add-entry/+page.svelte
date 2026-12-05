@@ -18,7 +18,7 @@
 
   let amount = $state(0);
   let category = $state('stipendio');
-  let date = $state(today());
+  let date = $state(formDateFromUrl());
   let accountId = $state('');
   let saving = $state(false);
   let loading = $state(false);
@@ -33,6 +33,15 @@
   function today(): string {
     const d = new Date();
     return d.toISOString().split('T')[0];
+  }
+
+  function formDateFromUrl(): string {
+    const value = page.url.searchParams.get('date') ?? '';
+    return /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(`${value}T00:00:00`)) ? value : today();
+  }
+
+  function monthUrl(): string {
+    return `${getBasePath()}/month?date=${date || today()}`;
   }
 
   // Load existing transaction when editing
@@ -77,7 +86,7 @@
         toastMessage = 'Entrata modificata!';
         toastType = 'success';
         toastVisible = true;
-        setTimeout(() => goto(getBasePath() + '/month'), 1000);
+        setTimeout(() => goto(monthUrl()), 1000);
       } else {
         await api.create({
           type: 'income',
@@ -92,7 +101,7 @@
         // Reset form
         amount = 0;
         category = 'stipendio';
-        date = today();
+        date = formDateFromUrl();
       }
     } catch (err) {
       toastMessage = err instanceof Error ? err.message : 'Errore durante il salvataggio';
@@ -114,10 +123,10 @@
 
 <div class="page-header">
   <h1>{editingId ? 'Modifica entrata' : 'Aggiungi entrata'}</h1>
-  <Button variant="ghost" onclick={() => goto(getBasePath() + '/month')}>← Torna al mese</Button>
+  <Button variant="ghost" onclick={() => goto(monthUrl())}>← Torna al mese</Button>
 </div>
 
-<Card variant="income">
+<Card variant="income" class="entry-card">
   {#if loading}
     <p class="loading-text">Caricamento...</p>
   {:else}
@@ -129,6 +138,14 @@
           id="amount"
           required
         />
+        {#if !editingId}
+          <div class="amount-presets" aria-label="Importi frequenti">
+            <span>Importo rapido</span>
+            {#each [50, 100, 250, 500] as euros}
+              <button type="button" class="amount-preset" class:amount-preset-active={amount === euros * 100} onclick={() => amount = euros * 100}>{euros} €</button>
+            {/each}
+          </div>
+        {/if}
 
         <div class="field">
           <label for="category" class="field-label">Categoria</label>
@@ -167,7 +184,7 @@
         <Button type="submit" disabled={saving || loading}>
           {saving ? 'Salvataggio...' : editingId ? 'Salva modifiche' : 'Salva entrata'}
         </Button>
-        <Button variant="secondary" onclick={() => goto(getBasePath() + '/month')}>
+        <Button variant="secondary" onclick={() => goto(monthUrl())}>
           Annulla
         </Button>
       </div>
@@ -201,14 +218,18 @@
     flex-direction: column;
     gap: var(--space-md);
   }
+  .amount-presets { display: flex; align-items: center; flex-wrap: wrap; gap: .4rem; margin-top: -.6rem; }
+  .amount-presets > span { margin-right: .25rem; color: var(--color-text-secondary); font-size: .72rem; }
+  .amount-preset { padding: .3rem .6rem; border: 1px solid var(--color-border); border-radius: 999px; background: var(--color-surface); color: var(--color-text-secondary); font: inherit; font-size: .75rem; cursor: pointer; }
+  .amount-preset:hover, .amount-preset-active { border-color: var(--color-primary); color: var(--color-primary); background: var(--color-income-bg); }
   .field {
     display: flex;
     flex-direction: column;
     gap: var(--space-xs);
   }
   .field-label {
-    font-size: var(--text-xs);
-    font-weight: 500;
+    font-size: var(--text-sm);
+    font-weight: 600;
     color: var(--color-text-secondary);
     font-family: var(--font-body);
   }
@@ -218,11 +239,12 @@
     font-size: 10px;
   }
   .select {
-    padding: 0.5rem 0.5rem;
+    min-height: 48px;
+    padding: 0.65rem 0.9rem;
     font-size: var(--text-sm);
     border: 1px solid var(--color-border);
-    border-radius: var(--radius-md);
-    background: var(--color-bg);
+    border-radius: var(--radius-sm);
+    background: var(--color-surface-raised);
     color: var(--color-text);
     transition: border-color 0.1s;
     outline: none;

@@ -7,9 +7,9 @@
 <a href={base + '/app'} class="logo" data-size={size}>
   <svg class="logo-icon" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg">
     <!-- Background square -->
-    <rect class="logo-bg" x="0.5" y="0.5" width="27" height="27" rx="4" />
+    <rect class="logo-bg" x="0.5" y="0.5" width="27" height="27" rx="9" />
     <!-- "B" letter -->
-    <text class="logo-letter" x="4" y="20" font-size="18" font-weight="700" font-family="'JetBrains Mono',monospace">B</text>
+    <text class="logo-letter" x="4" y="20" font-size="18" font-weight="700" font-family="Roboto,Arial,sans-serif">B</text>
     <!-- Chart bar 1: income (blue, going up) -->
     <rect class="logo-bar-income" x="19" y="12" width="2.5" height="10" rx="0.8" />
     <!-- Chart bar 2: expense (orange, going down — shorter) -->
@@ -33,8 +33,8 @@
   }
 
   .logo-icon {
-    width: 28px;
-    height: 28px;
+    width: 34px;
+    height: 34px;
     flex-shrink: 0;
   }
 
@@ -62,9 +62,9 @@
   }
 
   .logo-text {
-    font-size: var(--text-lg);
+    font-size: 1.15rem;
     font-weight: 700;
     color: var(--color-text);
-    letter-spacing: 0;
+    letter-spacing: -0.025em;
   }
 </style>

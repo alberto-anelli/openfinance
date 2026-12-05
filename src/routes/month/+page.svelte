@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { goto } from '$app/navigation';
+  import { page } from '$app/state';
   import { getBasePath } from '$lib/base';
   import { api, type Transaction, type MonthSummary, type YearSummary, type Account } from '$lib/api/client';
   import { formatCents } from '$lib/format';
@@ -11,8 +12,12 @@
 
   // --- State ---
   const now = new Date();
-  let currentYear = $state(now.getFullYear());
-  let currentMonth = $state(now.getMonth() + 1);
+  const initialDate = page.url.searchParams.get('date') ?? '';
+  const initialDateMatch = /^(\d{4})-(\d{2})-\d{2}$/.exec(initialDate);
+  const initialYear = initialDateMatch ? Number(initialDateMatch[1]) : now.getFullYear();
+  const initialMonth = initialDateMatch ? Number(initialDateMatch[2]) : now.getMonth() + 1;
+  let currentYear = $state(initialMonth >= 1 && initialMonth <= 12 ? initialYear : now.getFullYear());
+  let currentMonth = $state(initialMonth >= 1 && initialMonth <= 12 ? initialMonth : now.getMonth() + 1);
   let transactions = $state<Transaction[]>([]);
   let monthSummary = $state<MonthSummary | null>(null);
   let yearSummary = $state<YearSummary | null>(null);
@@ -59,6 +64,7 @@
     } else {
       currentMonth--;
     }
+    syncMonthUrl();
     loadData();
   }
 
@@ -69,7 +75,19 @@
     } else {
       currentMonth++;
     }
+    syncMonthUrl();
     loadData();
+  }
+
+  function selectedMonthDate(): string {
+    if (currentYear === now.getFullYear() && currentMonth === now.getMonth() + 1) {
+      return now.toISOString().slice(0, 10);
+    }
+    return `${currentYear}-${String(currentMonth).padStart(2, '0')}-01`;
+  }
+
+  function syncMonthUrl() {
+    void goto(`${getBasePath()}/month?date=${selectedMonthDate()}`, { replaceState: true, noScroll: true });
   }
 
   function toggleCategory(cat: string) {
@@ -119,7 +137,7 @@
   function editUrl(tx: Transaction): string {
     const base = getBasePath();
     const route = tx.type === 'income' ? '/add-entry' : '/add-notes';
-    return `${base}${route}?id=${tx.id}`;
+    return `${base}${route}?id=${tx.id}&date=${tx.date}`;
   }
 
   function toggleExpand(id: string) {
@@ -212,14 +230,14 @@
                 onclick={() => goto(editUrl(tx))}
                 aria-label="Modifica"
               >
-                [edit]
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5 4 4M4 20l4-.8L19 8a2.1 2.1 0 0 0-3-3L5 16z" /></svg>
               </button>
               <button
                 class="tx-btn tx-btn-del"
                 onclick={() => deleteTransaction(tx.id)}
                 aria-label="Elimina"
               >
-                [del]
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6m4-6v6M6 7l1 14h10l1-14M9 7V4h6v3" /></svg>
               </button>
             </div>
           </div>
@@ -235,9 +253,9 @@
     <Card padding="lg">
       <p class="empty-state text-muted">
         Nessuna voce per questo mese.
-        <a href={getBasePath() + '/add-notes'}>Aggiungi una spesa</a>
+        <a href={`${getBasePath()}/add-notes?date=${selectedMonthDate()}`}>Aggiungi una spesa</a>
         o
-        <a href={getBasePath() + '/add-entry'}>un'entrata</a>.
+        <a href={`${getBasePath()}/add-entry?date=${selectedMonthDate()}`}>un'entrata</a>.
       </p>
     </Card>
   {/if}
@@ -323,12 +341,15 @@
     align-items: center;
     justify-content: center;
     gap: var(--space-md);
-    margin-bottom: var(--space-lg);
+    margin-bottom: var(--space-xl);
   }
   .month-title {
     min-width: 12rem;
     text-align: center;
     font-family: var(--font-body);
+    font-size: clamp(1.45rem, 3vw, 2rem);
+    font-weight: 650;
+    letter-spacing: -.035em;
   }
 
   .loading {
@@ -345,12 +366,14 @@
     margin-bottom: var(--space-md);
   }
   .chip {
-    padding: 0.2rem 0.6rem;
-    font-size: 10px;
-    font-weight: 500;
+    min-height: 40px;
+    padding: 0.45rem 1rem;
+    font-size: var(--text-xs);
+    font-weight: 600;
     border: 1px solid var(--color-border);
     background: var(--color-surface);
     color: var(--color-text-secondary);
+    border-radius: var(--radius-full);
     cursor: pointer;
     transition: all 0.1s;
     font-family: var(--font-body);
@@ -360,9 +383,9 @@
     color: var(--color-primary);
   }
   .chip-active {
-    background: var(--color-primary);
-    color: var(--color-bg);
-    border-color: var(--color-primary);
+    background: var(--color-primary-container);
+    color: var(--color-on-primary-container);
+    border-color: transparent;
   }
   .chip-active:hover {
     color: var(--color-bg);
@@ -387,8 +410,8 @@
     min-width: 0;
   }
   .tx-category {
-    font-weight: 500;
-    font-size: var(--text-xs);
+    font-weight: 600;
+    font-size: var(--text-sm);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -411,23 +434,28 @@
   .tx-amount {
     font-family: var(--font-body);
     font-weight: 600;
-    font-size: var(--text-xs);
+    font-size: var(--text-sm);
     white-space: nowrap;
   }
   .tx-btn {
-    background: none;
-    border: 1px solid var(--color-border);
+    width: 40px;
+    height: 40px;
+    display: grid;
+    place-items: center;
+    background: transparent;
+    border: 0;
+    border-radius: var(--radius-full);
     color: var(--color-text-secondary);
     cursor: pointer;
-    font-size: 10px;
-    padding: 0.125rem 0.25rem;
+    font-size: var(--text-xs);
     font-family: var(--font-body);
     transition: color 0.1s, border-color 0.1s;
   }
   .tx-btn:hover {
     color: var(--color-primary);
-    border-color: var(--color-primary);
+    background: var(--color-primary-container);
   }
+  .tx-btn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
   .tx-btn-del:hover {
     color: var(--color-negative);
     border-color: var(--color-negative);
@@ -477,17 +505,17 @@
     gap: 0.25rem;
   }
   .summary-label {
-    font-size: 10px;
+    font-size: var(--text-sm);
     font-weight: 500;
     color: var(--color-text-secondary);
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
+    text-transform: none;
+    letter-spacing: 0;
     font-family: var(--font-body);
   }
   .summary-value {
     font-family: var(--font-body);
     font-weight: 700;
-    font-size: var(--text-sm);
+    font-size: clamp(1.15rem, 2vw, 1.5rem);
   }
 
   .year-title {

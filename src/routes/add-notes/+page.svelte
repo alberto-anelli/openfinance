@@ -12,7 +12,7 @@
   let amount = $state(0);
   let category = $state('');
   let description = $state('');
-  let date = $state(today());
+  let date = $state(formDateFromUrl());
   let accountId = $state('');
   let saving = $state(false);
   let loading = $state(false);
@@ -22,12 +22,25 @@
   let toastType: 'success' | 'error' = $state('success');
   let suggestions: string[] = $state([]);
   let accounts: { id: string; name: string }[] = $state([]);
+  let visibleSuggestions = $derived.by(() => {
+    const query = category.trim().toLocaleLowerCase('it-IT');
+    return suggestions.filter((cat) => !query || cat.toLocaleLowerCase('it-IT').includes(query)).slice(0, 8);
+  });
 
   const editingId = $derived(page.url.searchParams.get('id'));
 
   function today(): string {
     const d = new Date();
     return d.toISOString().split('T')[0];
+  }
+
+  function formDateFromUrl(): string {
+    const value = page.url.searchParams.get('date') ?? '';
+    return /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(`${value}T00:00:00`)) ? value : today();
+  }
+
+  function monthUrl(): string {
+    return `${getBasePath()}/month?date=${date || today()}`;
   }
 
   // Load existing categories for tag suggestions
@@ -53,6 +66,7 @@
         category = tx.category;
         description = tx.description ?? '';
         date = tx.date;
+        accountId = tx.accountId ?? '';
       }).catch(err => {
         error = err instanceof Error ? err.message : 'Errore nel caricamento';
       }).finally(() => {
@@ -91,7 +105,7 @@
         toastMessage = 'Spesa modificata!';
         toastType = 'success';
         toastVisible = true;
-        setTimeout(() => goto(getBasePath() + '/month'), 1000);
+        setTimeout(() => goto(monthUrl()), 1000);
       } else {
         await api.create({ type: 'expense', ...payload });
         toastMessage = 'Spesa aggiunta!';
@@ -101,7 +115,7 @@
         amount = 0;
         category = '';
         description = '';
-        date = today();
+        date = formDateFromUrl();
       }
     } catch (err) {
       toastMessage = err instanceof Error ? err.message : 'Errore durante il salvataggio';
@@ -127,10 +141,10 @@
 
 <div class="page-header">
   <h1>{editingId ? 'Modifica spesa' : 'Aggiungi spesa'}</h1>
-  <Button variant="ghost" onclick={() => goto(getBasePath() + '/month')}>← Torna al mese</Button>
+  <Button variant="ghost" onclick={() => goto(monthUrl())}>← Torna al mese</Button>
 </div>
 
-<Card>
+<Card class="entry-card">
   {#if loading}
     <p class="loading-text">Caricamento...</p>
   {:else}
@@ -142,6 +156,14 @@
           id="amount"
           required
         />
+        {#if !editingId}
+          <div class="amount-presets" aria-label="Importi frequenti">
+            <span>Importo rapido</span>
+            {#each [5, 10, 20, 50] as euros}
+              <button type="button" class="amount-preset" class:amount-preset-active={amount === euros * 100} onclick={() => amount = euros * 100}>{euros} €</button>
+            {/each}
+          </div>
+        {/if}
 
         <div class="field">
           <label for="category" class="field-label">Categoria</label>
@@ -154,9 +176,9 @@
             required
             maxlength="60"
           />
-          {#if suggestions.length > 0}
+          {#if visibleSuggestions.length > 0}
             <div class="category-tags">
-              {#each suggestions as cat}
+              {#each visibleSuggestions as cat}
                 <button
                   type="button"
                   class="tag"
@@ -212,7 +234,7 @@
         <Button type="submit" disabled={saving || loading}>
           {saving ? 'Salvataggio...' : editingId ? 'Salva modifiche' : 'Salva spesa'}
         </Button>
-        <Button variant="secondary" onclick={() => goto(getBasePath() + '/month')}>
+        <Button variant="secondary" onclick={() => goto(monthUrl())}>
           Annulla
         </Button>
       </div>
@@ -246,14 +268,18 @@
     flex-direction: column;
     gap: var(--space-md);
   }
+  .amount-presets { display: flex; align-items: center; flex-wrap: wrap; gap: .4rem; margin-top: -.6rem; }
+  .amount-presets > span { margin-right: .25rem; color: var(--color-text-secondary); font-size: .72rem; }
+  .amount-preset { padding: .3rem .6rem; border: 1px solid var(--color-border); border-radius: 999px; background: var(--color-surface); color: var(--color-text-secondary); font: inherit; font-size: .75rem; cursor: pointer; }
+  .amount-preset:hover, .amount-preset-active { border-color: var(--color-primary); color: var(--color-primary); background: var(--color-expense-bg); }
   .field {
     display: flex;
     flex-direction: column;
     gap: var(--space-xs);
   }
   .field-label {
-    font-size: var(--text-xs);
-    font-weight: 500;
+    font-size: var(--text-sm);
+    font-weight: 600;
     color: var(--color-text-secondary);
     font-family: var(--font-body);
   }
@@ -263,11 +289,12 @@
     font-size: 10px;
   }
   .input {
-    padding: 0.5rem 0.5rem;
+    min-height: 48px;
+    padding: 0.65rem 0.9rem;
     font-size: var(--text-sm);
     border: 1px solid var(--color-border);
     border-radius: var(--radius-md);
-    background: var(--color-bg);
+    background: var(--color-surface-raised);
     color: var(--color-text);
     transition: border-color 0.1s;
     outline: none;
@@ -278,11 +305,12 @@
     border-color: var(--color-primary);
   }
   .select {
-    padding: 0.5rem 0.5rem;
+    min-height: 48px;
+    padding: 0.65rem 0.9rem;
     font-size: var(--text-sm);
     border: 1px solid var(--color-border);
     border-radius: var(--radius-md);
-    background: var(--color-bg);
+    background: var(--color-surface-raised);
     color: var(--color-text);
     transition: border-color 0.1s;
     outline: none;
@@ -300,11 +328,12 @@
     margin-top: var(--space-xs);
   }
   .tag {
-    padding: 0.2rem 0.5rem;
-    font-size: 10px;
+    min-height: 36px;
+    padding: 0.35rem 0.75rem;
+    font-size: var(--text-xs);
     font-weight: 500;
     border: 1px solid var(--color-border);
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-full);
     background: var(--color-surface);
     color: var(--color-text-secondary);
     cursor: pointer;

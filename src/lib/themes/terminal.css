@@ -1,99 +1,30 @@
-/* ============================================================
-   Bilancio — Terminal-Inspired Dark Theme
-   Palette: orange, blue, grey, white on black
-   ============================================================ */
-
+/* Material 3 dark color scheme. The legacy theme key is kept for stored preferences. */
 .theme-terminal {
-  /* --- Grey scale (terminal greys) --- */
-  --grey-950: #0a0a0b;
-  --grey-900: #141416;
-  --grey-850: #1a1a1e;
-  --grey-800: #222226;
-  --grey-750: #2a2a2e;
-  --grey-700: #333336;
-  --grey-600: #4a4a4e;
-  --grey-500: #6a6a6e;
-  --grey-400: #8a8a8e;
-  --grey-300: #a8a8ae;
-  --grey-200: #c8c8ce;
-  --grey-100: #e4e4e8;
-
-  /* --- Orange (primary, expenses, accent) --- */
-  --orange-700: #cc5500;
-  --orange-600: #dd6600;
-  --orange-500: #ff7700;
-  --orange-400: #ff9944;
-  --orange-300: #ffbb77;
-  --orange-200: #ffddaa;
-
-  /* --- Blue (income, secondary accent) --- */
-  --blue-700: #1a66cc;
-  --blue-600: #2277ee;
-  --blue-500: #3399ff;
-  --blue-400: #66bbff;
-  --blue-300: #99ccff;
-  --blue-200: #bbddff;
-
-  /* --- Semantic aliases --- */
-  --color-income:         var(--blue-500);
-  --color-income-bg:      rgba(51, 153, 255, 0.08);
-  --color-income-dim:     rgba(51, 153, 255, 0.12);
-  --color-expense:        var(--orange-500);
-  --color-expense-bg:     rgba(255, 119, 0, 0.08);
-  --color-expense-dim:    rgba(255, 119, 0, 0.12);
-  --color-positive:       var(--blue-500);
-  --color-negative:       var(--orange-500);
-  --color-text:           var(--grey-100);
-  --color-text-secondary: var(--grey-500);
-  --color-text-dim:       var(--grey-600);
-  --color-bg:             var(--grey-950);
-  --color-surface:        var(--grey-900);
-  --color-surface-raised: var(--grey-850);
-  --color-border:         var(--grey-800);
-  --color-border-light:   var(--grey-750);
-  --color-primary:        var(--orange-500);
-  --color-primary-hover:  var(--orange-400);
-  --color-accent:         var(--blue-500);
-  --color-accent-hover:   var(--blue-400);
-
-  /* --- Spacing --- */
-  --space-xs: 0.25rem;
-  --space-sm: 0.5rem;
-  --space-md: 1rem;
-  --space-lg: 1.5rem;
-  --space-xl: 2rem;
-  --space-2xl: 3rem;
-
-  /* --- Typography — monospace first --- */
-  --font-mono: 'JetBrains Mono', 'Fira Code', 'SF Mono', 'Cascadia Code', 'IBM Plex Mono', ui-monospace, monospace;
-  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  --font-body: var(--font-mono);
-  --text-xs: 0.7rem;
-  --text-sm: 0.8rem;
-  --text-base: 0.9rem;
-  --text-lg: 1rem;
-  --text-xl: 1.15rem;
-  --text-2xl: 1.35rem;
-
-  /* --- Border radius — flat terminal --- */
-  --radius-sm: 0;
-  --radius-md: 0;
-  --radius-lg: 0;
-  --radius-xl: 0;
-  --radius-full: 0;
-
-  /* --- No shadows — terminal flat --- */
-  --shadow-sm: none;
-  --shadow-md: none;
-  --shadow-lg: none;
-  --shadow-xl: none;
+  color-scheme: dark;
+  --md-primary: #d0bcff; --md-on-primary: #381e72; --md-primary-container: #4f378b; --md-on-primary-container: #eaddff;
+  --md-secondary: #ccc2dc; --md-secondary-container: #4a4458; --md-tertiary: #efb8c8; --md-error: #f2b8b5;
+  --md-surface: #141218; --md-surface-container-low: #1d1b20; --md-surface-container: #211f26;
+  --md-surface-container-high: #2b2930; --md-surface-container-highest: #36343b;
+  --md-on-surface: #e6e1e9; --md-on-surface-variant: #cac4d0; --md-outline: #938f99; --md-outline-variant: #49454f;
+  --grey-950: #141218; --grey-900: #1d1b20; --grey-850: #2b2930; --grey-800: #36343b;
+  --grey-750: #49454f; --grey-700: #625d67; --grey-600: #79747e; --grey-500: #938f99;
+  --grey-400: #cac4d0; --grey-300: #e6e1e9; --grey-200: #f4eff7; --grey-100: #ffffff;
+  --orange-700: #ffb59e; --orange-600: #ff8a65; --orange-500: #ffab91; --orange-400: #ffc4ad; --orange-300: #ffd9ca; --orange-200: #ffede6;
+  --blue-700: #a8c7fa; --blue-600: #8ab4f8; --blue-500: #aecbfa; --blue-400: #c6dafc; --blue-300: #dce8fd; --blue-200: #edf3fe;
+  --color-income: #8bd5bc; --color-income-bg: #173c32; --color-income-dim: rgb(139 213 188 / 12%);
+  --color-expense: #ffb4ab; --color-expense-bg: #5c2522; --color-expense-dim: rgb(255 180 171 / 12%);
+  --color-positive: #8bd5bc; --color-negative: #ffb4ab;
+  --color-text: var(--md-on-surface); --color-text-secondary: var(--md-on-surface-variant); --color-text-dim: #938f99;
+  --color-bg: var(--md-surface); --color-surface: var(--md-surface-container-low); --color-surface-raised: var(--md-surface-container-high);
+  --color-border: var(--md-outline-variant); --color-border-light: #625d67;
+  --color-primary: var(--md-primary); --color-primary-hover: #eaddff; --color-accent: var(--md-primary); --color-accent-hover: #eaddff;
+  --color-on-primary: var(--md-on-primary); --color-primary-container: var(--md-primary-container); --color-on-primary-container: var(--md-on-primary-container);
+  --space-xs: .25rem; --space-sm: .5rem; --space-md: 1rem; --space-lg: 1.5rem; --space-xl: 2rem; --space-2xl: 3rem;
+  --font-sans: Roboto, "Helvetica Neue", Arial, sans-serif; --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace; --font-body: var(--font-sans);
+  --text-xs: .75rem; --text-sm: .875rem; --text-base: 1rem; --text-lg: 1.125rem; --text-xl: 1.375rem; --text-2xl: 1.75rem;
+  --radius-sm: .5rem; --radius-md: .75rem; --radius-lg: 1rem; --radius-xl: 1.75rem; --radius-full: 9999px;
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / 24%); --shadow-md: 0 2px 6px rgb(0 0 0 / 28%); --shadow-lg: 0 8px 20px rgb(0 0 0 / 32%); --shadow-xl: 0 12px 28px rgb(0 0 0 / 36%);
 }
 
-/* --- Terminal-specific decorative elements --- */
-.theme-terminal .btn-bracket {
-  display: inline;
-}
-
-.theme-terminal .prompt-prefix {
-  display: inline;
-}
+.theme-terminal .prompt-prefix { display: none; }
+.theme-terminal .prompt-prefix + .input { padding-left: .75rem; }

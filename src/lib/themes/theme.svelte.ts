@@ -5,10 +5,10 @@ export type ThemeName = 'terminal' | 'default';
 const STORAGE_KEY = 'bilancio-theme';
 
 function getInitialTheme(): ThemeName {
-  if (typeof window === 'undefined') return 'terminal';
+  if (typeof window === 'undefined') return 'default';
   const stored = localStorage.getItem(STORAGE_KEY);
   if (stored === 'terminal' || stored === 'default') return stored;
-  return 'terminal';
+  return 'default';
 }
 
 function createThemeStore(): Writable<ThemeName> & { toggle: () => void } {

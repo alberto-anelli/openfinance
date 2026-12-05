@@ -11,7 +11,7 @@
 }
 
 html {
-  font-size: 15px;
+  font-size: 16px;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
@@ -22,6 +22,7 @@ body {
   background: var(--color-bg);
   line-height: 1.5;
   min-height: 100vh;
+  font-size: var(--text-base);
 }
 
 h1, h2, h3 {
@@ -30,9 +31,9 @@ h1, h2, h3 {
   font-family: var(--font-body);
 }
 
-h1 { font-size: var(--text-xl); }
-h2 { font-size: var(--text-lg); }
-h3 { font-size: var(--text-base); }
+h1 { font-size: clamp(1.65rem, 3vw, 2.25rem); letter-spacing: -.035em; }
+h2 { font-size: clamp(1.35rem, 2.4vw, 1.75rem); letter-spacing: -.025em; }
+h3 { font-size: var(--text-lg); letter-spacing: -.01em; }
 
 a {
   color: var(--color-accent);
@@ -41,6 +42,9 @@ a {
 a:hover {
   text-decoration: underline;
 }
+
+button, input, select, textarea { font: inherit; }
+button { color: inherit; }
 
 /* --- Utility classes --- */
 .sr-only {

@@ -96,6 +96,32 @@
   );
 
   let hasData = $derived(transactions.length > 0);
+  let formDate = $derived.by(() => {
+    if (selectedMonth === null) return now.toISOString().slice(0, 10);
+    if (selectedYear === now.getFullYear() && selectedMonth === now.getMonth() + 1) return now.toISOString().slice(0, 10);
+    return `${selectedYear}-${String(selectedMonth).padStart(2, '0')}-01`;
+  });
+
+  // Projections use only transactions already recorded in the selected year.
+  // The current month is extrapolated from its daily pace; prior months remain actuals.
+  let yearToDateIncome = $derived(monthlyIncome.slice(0, now.getFullYear() === selectedYear ? now.getMonth() + 1 : 12).reduce((a, b) => a + b, 0));
+  let yearToDateExpenses = $derived(monthlyExpenses.slice(0, now.getFullYear() === selectedYear ? now.getMonth() + 1 : 12).reduce((a, b) => a + b, 0));
+  let forecastMonthsElapsed = $derived(now.getFullYear() === selectedYear ? now.getMonth() + 1 : selectedYear < now.getFullYear() ? 12 : 0);
+  let forecastYearIncome = $derived(forecastMonthsElapsed > 0 ? Math.round(yearToDateIncome / forecastMonthsElapsed * 12) : 0);
+  let forecastYearExpenses = $derived(forecastMonthsElapsed > 0 ? Math.round(yearToDateExpenses / forecastMonthsElapsed * 12) : 0);
+  let averageMonthlyExpenses = $derived.by(() => {
+    const activeMonths = monthlyExpenses.filter((amount, index) => amount > 0 && (selectedYear !== now.getFullYear() || index <= now.getMonth())).length;
+    return activeMonths ? Math.round(yearToDateExpenses / activeMonths) : 0;
+  });
+  let savingsRate = $derived(yearToDateIncome > 0 ? (yearToDateIncome - yearToDateExpenses) / yearToDateIncome : null);
+  let currentMonthForecast = $derived.by(() => {
+    if (selectedYear !== now.getFullYear() || selectedMonth !== now.getMonth() + 1) return null;
+    const daysElapsed = now.getDate();
+    const daysInMonth = new Date(selectedYear, now.getMonth() + 1, 0).getDate();
+    const income = monthlyIncome[now.getMonth()];
+    const expenses = monthlyExpenses[now.getMonth()];
+    return { income: Math.round(income / daysElapsed * daysInMonth), expenses: Math.round(expenses / daysElapsed * daysInMonth) };
+  });
 
   // ── Derived: category breakdown for selected month ────────────────────
   let monthTransactions = $derived(
@@ -352,6 +378,18 @@
   {/if}
 </div>
 
+<section class="dashboard-intro">
+  <div>
+    <p class="eyebrow">IL TUO DENARO, IN SINTESI</p>
+    <h1>{selectedMonth === null ? 'Panoramica finanziaria' : `${monthNames[selectedMonth - 1]} ${selectedYear}`}</h1>
+    <p class="intro-copy">Entrate, uscite e andamento dei tuoi conti in un unico posto.</p>
+  </div>
+  <div class="quick-actions">
+    <a class="quick-action expense-action" href={`${getBasePath()}/add-notes?date=${formDate}`}>＋ Registra spesa</a>
+    <a class="quick-action income-action" href={`${getBasePath()}/add-entry?date=${formDate}`}>＋ Registra entrata</a>
+  </div>
+</section>
+
 <!-- ── Month sub-navigation ────────────────────────────────────────────── -->
 {#if selectedMonth !== null}
   <div class="month-subnav">
@@ -410,6 +448,22 @@
           </div>
         </div>
       </div>
+    {/if}
+
+    {#if forecastMonthsElapsed > 0}
+      <section class="insights-panel" aria-label="Statistiche e previsioni">
+        <div class="insight-heading">
+          <div><p class="eyebrow">RITMO DELL'ANNO</p><h3>Statistiche e stima</h3></div>
+          <span class="estimate-tag">{selectedYear === now.getFullYear() ? 'Proiezione' : 'Consuntivo'}</span>
+        </div>
+        <div class="insight-grid">
+          <div class="insight-item"><span>Uscite medie nei mesi attivi</span><strong>{formatCents(averageMonthlyExpenses)}<small>/ mese</small></strong></div>
+          <div class="insight-item"><span>Risparmio sul registrato</span><strong class={savingsRate !== null && savingsRate >= 0 ? 'text-positive' : 'text-negative'}>{savingsRate === null ? '—' : `${(savingsRate * 100).toFixed(1)}%`}</strong></div>
+          <div class="insight-item"><span>Entrate stimate a fine anno</span><strong class="text-income">{formatCents(forecastYearIncome)}</strong></div>
+          <div class="insight-item"><span>Uscite stimate a fine anno</span><strong class="text-expense">{formatCents(forecastYearExpenses)}</strong></div>
+        </div>
+        <p class="insight-note">Stima lineare basata sui dati registrati nei primi {forecastMonthsElapsed} {forecastMonthsElapsed === 1 ? 'mese' : 'mesi'}; non considera voci future non ancora inserite.</p>
+      </section>
     {/if}
 
     <!-- Wealth overview -->
@@ -592,6 +646,18 @@
       </div>
     {/if}
 
+    {#if currentMonthForecast}
+      <section class="insights-panel month-forecast">
+        <div class="insight-heading"><div><p class="eyebrow">FINE MESE</p><h3>Se continui a questo ritmo</h3></div><span class="estimate-tag">Stima</span></div>
+        <div class="insight-grid forecast-grid">
+          <div class="insight-item"><span>Entrate previste</span><strong class="text-income">{formatCents(currentMonthForecast.income)}</strong></div>
+          <div class="insight-item"><span>Uscite previste</span><strong class="text-expense">{formatCents(currentMonthForecast.expenses)}</strong></div>
+          <div class="insight-item"><span>Saldo previsto</span><strong class={currentMonthForecast.income >= currentMonthForecast.expenses ? 'text-positive' : 'text-negative'}>{formatCents(currentMonthForecast.income - currentMonthForecast.expenses)}</strong></div>
+        </div>
+        <p class="insight-note">Proiezione basata sulla media giornaliera registrata finora questo mese.</p>
+      </section>
+    {/if}
+
     <!-- ── Expense categories ────────────────────────────────────────── -->
     {#if expenseCategories.cats.length > 0}
       <div class="section-card">
@@ -681,6 +747,32 @@
 {/if}
 
 <style>
+  .dashboard-intro {
+    display: flex; align-items: flex-end; justify-content: space-between; gap: var(--space-lg);
+    padding: clamp(1.5rem, 3vw, 2.5rem); margin-bottom: var(--space-xl); border: 1px solid transparent;
+    border-radius: var(--radius-xl); background: linear-gradient(120deg, var(--color-primary-container), var(--color-surface-raised));
+  }
+  .dashboard-intro h1 { margin: 0.35rem 0; font-size: clamp(1.7rem, 3.4vw, 2.4rem); letter-spacing: -0.04em; }
+  .eyebrow { color: var(--color-text-secondary); font-size: 0.67rem; font-weight: 700; letter-spacing: .12em; }
+  .intro-copy { color: var(--color-text-secondary); font-size: var(--text-sm); }
+  .quick-actions { display: flex; gap: var(--space-sm); flex-wrap: wrap; }
+  .quick-action { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: .65rem 1rem; border-radius: var(--radius-full); text-decoration: none; font-size: var(--text-sm); font-weight: 650; white-space: nowrap; transition: transform .15s, box-shadow .15s; }
+  .quick-action:hover { transform: translateY(-1px); box-shadow: var(--shadow-md); text-decoration: none; }
+  .expense-action { color: var(--color-expense); background: var(--color-expense-bg); }
+  .income-action { color: var(--color-income); background: var(--color-income-bg); }
+  .insights-panel { margin: 0 0 var(--space-lg); padding: var(--space-lg); border: 1px solid color-mix(in srgb, var(--color-border) 52%, transparent); border-radius: var(--radius-xl); background: var(--color-surface); box-shadow: var(--shadow-sm); }
+  .insight-heading { display: flex; justify-content: space-between; align-items: center; gap: var(--space-sm); margin-bottom: var(--space-md); }
+  .insight-heading h3 { margin-top: .2rem; font-size: var(--text-lg); }
+  .estimate-tag { padding: .25rem .55rem; border-radius: var(--radius-full); color: var(--color-primary); background: var(--color-income-bg); font-size: .7rem; font-weight: 700; }
+  .insight-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-sm); }
+  .insight-item { min-width: 0; padding: .8rem; border-radius: var(--radius-md); background: var(--color-bg); }
+  .insight-item span { display: block; min-height: 2.3em; color: var(--color-text-secondary); font-size: .75rem; }
+  .insight-item strong { display: block; font-size: clamp(.95rem, 2vw, 1.2rem); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .insight-item small { color: var(--color-text-secondary); font-size: .68rem; font-weight: 500; }
+  .insight-note { margin-top: var(--space-sm); color: var(--color-text-secondary); font-size: .72rem; }
+  .month-forecast { border-color: color-mix(in srgb, var(--color-primary) 22%, var(--color-border)); }
+  .forecast-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
   /* ── Navigation ────────────────────────────────────────────────────────── */
   .nav-row {
     display: flex;
@@ -813,14 +905,16 @@
     display: flex;
     align-items: center;
     gap: var(--space-md);
-    padding: var(--space-md);
+    padding: var(--space-lg);
     background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-md);
-    transition: border-color 0.1s;
+    border: 1px solid color-mix(in srgb, var(--color-border) 45%, transparent);
+    border-radius: var(--radius-xl);
+    box-shadow: var(--shadow-sm);
+    transition: box-shadow 0.18s, transform 0.18s;
   }
   .stat-card:hover {
-    border-color: var(--color-text-secondary);
+    box-shadow: var(--shadow-md);
+    transform: translateY(-2px);
   }
   .stat-arrow {
     font-size: 14px;
@@ -838,17 +932,16 @@
     min-width: 0;
   }
   .stat-label {
-    font-size: 10px;
+    font-size: var(--text-sm);
     font-weight: 500;
     color: var(--color-text-secondary);
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
+    letter-spacing: 0;
     font-family: var(--font-body);
   }
   .stat-value {
     font-family: var(--font-body);
     font-weight: 700;
-    font-size: var(--text-sm);
+    font-size: clamp(1.15rem, 2vw, 1.6rem);
     overflow: hidden;
     text-overflow: ellipsis;
   }
@@ -857,8 +950,9 @@
   .wealth-section {
     padding: var(--space-lg);
     background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-md);
+    border: 1px solid color-mix(in srgb, var(--color-border) 45%, transparent);
+    border-radius: var(--radius-xl);
+    box-shadow: var(--shadow-sm);
     margin-bottom: var(--space-lg);
   }
 
@@ -882,7 +976,7 @@
     display: block;
     font-family: var(--font-body);
     font-weight: 700;
-    font-size: var(--text-xl);
+    font-size: clamp(1.75rem, 4vw, 2.5rem);
     margin-bottom: var(--space-xs);
   }
   .wealth-hero-sub {
@@ -892,7 +986,8 @@
 
   .wealth-stacked-bar {
     display: flex;
-    height: 6px;
+    height: 10px;
+    border-radius: var(--radius-full);
     overflow: hidden;
     margin-bottom: var(--space-md);
     background: var(--color-border);
@@ -937,7 +1032,7 @@
     padding: var(--space-lg);
     background: var(--color-surface);
     border: 1px solid var(--color-border);
-    border-radius: var(--radius-md);
+    border-radius: var(--radius-xl);
     margin-bottom: var(--space-md);
   }
   .chart-header {
@@ -1063,7 +1158,7 @@
     padding: var(--space-lg);
     background: var(--color-surface);
     border: 1px solid var(--color-border);
-    border-radius: var(--radius-md);
+    border-radius: var(--radius-xl);
     margin-bottom: var(--space-md);
   }
   .section-card-header {
@@ -1190,6 +1285,12 @@
 
   /* ── Responsive ─────────────────────────────────────────────────────────── */
   @media (max-width: 640px) {
+    .dashboard-intro { align-items: flex-start; flex-direction: column; padding: var(--space-md); }
+    .quick-actions { width: 100%; }
+    .quick-action { flex: 1; padding-inline: .5rem; font-size: .76rem; }
+    .insights-panel { padding: var(--space-md); }
+    .insight-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .forecast-grid { grid-template-columns: 1fr; }
     .summary-cards {
       grid-template-columns: 1fr;
     }

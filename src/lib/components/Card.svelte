@@ -14,19 +14,19 @@
 <style>
   .card {
     background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-md);
+    border: 1px solid color-mix(in srgb, var(--color-border) 52%, transparent);
+    border-radius: var(--radius-lg);
     box-shadow: var(--shadow-sm);
   }
   .card-income {
-    border-left: 3px solid var(--color-income);
+    background: color-mix(in srgb, var(--color-surface) 94%, var(--color-income-bg));
   }
   .card-expense {
-    border-left: 3px solid var(--color-expense);
+    background: color-mix(in srgb, var(--color-surface) 94%, var(--color-expense-bg));
   }
   .card-summary {
     background: var(--color-surface-raised);
-    border: 1px solid var(--color-border-light);
+    border: 1px solid transparent;
   }
   .card-pad-sm { padding: var(--space-sm); }
   .card-pad-md { padding: var(--space-md); }

@@ -995,21 +995,23 @@
     gap: 0.25rem;
     padding: var(--space-md);
     background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-left: 3px solid var(--accent-color);
+    border: 1px solid color-mix(in srgb, var(--color-border) 52%, transparent);
+    border-left: 4px solid var(--accent-color);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-sm);
     cursor: pointer;
-    transition: border-color 0.15s;
+    transition: border-color 0.18s, box-shadow 0.18s, transform 0.18s;
     text-align: left;
     font-family: var(--font-body);
     color: var(--color-text);
     width: 100%;
   }
-  .account-card:hover { border-color: var(--accent-color); }
-  .account-card-selected { border-color: var(--accent-color); }
+  .account-card:hover { border-color: var(--accent-color); box-shadow: var(--shadow-md); transform: translateY(-2px); }
+  .account-card-selected { border-color: var(--accent-color); background: var(--color-surface-raised); }
 
   .acct-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--space-xs); }
-  .acct-type-badge { font-size: 10px; font-weight: 500; color: var(--color-text-secondary); padding: 0.125rem 0.375rem; background: var(--color-surface-raised); }
-  .acct-name { font-weight: 600; font-size: var(--text-xs); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .acct-type-badge { font-size: .7rem; font-weight: 600; color: var(--color-text-secondary); padding: 0.25rem 0.6rem; background: var(--color-surface-raised); border-radius: var(--radius-full); }
+  .acct-name { font-weight: 650; font-size: var(--text-sm); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .acct-balance { margin-top: var(--space-xs); }
   .acct-balance-amount { font-family: var(--font-body); font-weight: 700; font-size: var(--text-sm); }
   .acct-balance-none { font-family: var(--font-body); font-size: var(--text-sm); }
@@ -1022,14 +1024,14 @@
   /* ── Detail panel ──────────────────────────────────────────────────────── */
   .detail-panel { display: flex; flex-direction: column; gap: var(--space-md); }
 
-  .balance-hero { display: flex; align-items: center; justify-content: space-between; padding: var(--space-lg); background: var(--color-surface); border: 1px solid var(--color-border); border-left: 3px solid var(--accent-color); border-radius: var(--radius-md); }
+  .balance-hero { display: flex; align-items: center; justify-content: space-between; padding: var(--space-lg); background: var(--color-surface); border: 1px solid var(--color-border); border-left: 4px solid var(--accent-color); border-radius: var(--radius-xl); box-shadow: var(--shadow-sm); }
   .balance-hero-left { display: flex; flex-direction: column; gap: 0.125rem; }
   .balance-label { font-size: 10px; font-weight: 500; color: var(--color-text-secondary); text-transform: uppercase; letter-spacing: 0.05em; font-family: var(--font-body); }
   .balance-amount { font-family: var(--font-body); font-weight: 700; font-size: var(--text-lg); }
   .balance-date { font-size: var(--text-xs); font-family: var(--font-body); }
 
   /* ── Charts ────────────────────────────────────────────────────────────── */
-  .chart-card { padding: var(--space-lg); background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-md); }
+  .chart-card { padding: var(--space-lg); background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-xl); box-shadow: var(--shadow-sm); }
   .section-title { font-size: var(--text-sm); font-weight: 600; margin-bottom: var(--space-md); font-family: var(--font-body); }
   .line-chart { width: 100%; height: 200px; display: block; }
   .delta-chart-container { width: 100%; overflow-x: auto; }
@@ -1037,7 +1039,7 @@
   .delta-label { font-size: 9px; fill: var(--color-text-secondary); font-family: var(--font-body); }
 
   /* ── Balance log table ─────────────────────────────────────────────────── */
-  .log-table-card { padding: var(--space-lg); background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-md); }
+  .log-table-card { padding: var(--space-lg); background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-xl); box-shadow: var(--shadow-sm); }
   .log-table-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--space-md); }
   .log-count { font-size: 10px; color: var(--color-text-secondary); font-weight: 500; font-family: var(--font-body); }
   .empty-log { font-size: var(--text-xs); text-align: center; padding: var(--space-md); font-family: var(--font-body); }
